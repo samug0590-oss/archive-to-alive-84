@@ -37,6 +37,47 @@ export function iniciarChat() {
       var chats = consentimiento === "si" ? leer(CLAVE_CHATS, []) : [];
       var activoId = leer(CLAVE_ACTIVO, null);
       var pendientes = {};
+      var selectorModelo = document.getElementById("modelo");
+      var CLAVE_MODELO = "riwi-modelo";
+      var MODELO_POR_DEFECTO = "particle-ai/particle-1:free";
+      var nombresModelos = {};
+
+      /* ---------- Selector de modelos gratuitos ---------- */
+      function cargarModelos() {
+        var preferido = leer(CLAVE_MODELO, MODELO_POR_DEFECTO);
+        fetch("/api/modelos")
+          .then(function (r) { return r.json(); })
+          .then(function (datos) {
+            var modelos = datos.modelos || [];
+            if (!modelos.length) modelos = [{ id: MODELO_POR_DEFECTO, nombre: "Particle-1" }];
+            selectorModelo.innerHTML = "";
+            modelos.forEach(function (m) {
+              nombresModelos[m.id] = m.nombre;
+              var o = document.createElement("option");
+              o.value = m.id;
+              o.textContent = m.nombre + " (gratis)";
+              selectorModelo.appendChild(o);
+            });
+            var elegido = modelos.some(function (m) { return m.id === preferido; }) ? preferido
+              : (modelos.some(function (m) { return m.id === datos.porDefecto; }) ? datos.porDefecto : modelos[0].id);
+            selectorModelo.value = elegido;
+          })
+          .catch(function () {
+            selectorModelo.innerHTML = '<option value="' + MODELO_POR_DEFECTO + '">Particle-1 (gratis)</option>';
+          });
+      }
+      selectorModelo.addEventListener("change", function () {
+        try { localStorage.setItem(CLAVE_MODELO, JSON.stringify(selectorModelo.value)); } catch (e) {}
+      });
+
+      var ERRORES = {
+        limite: "El modelo gratuito alcanzó su límite de uso por ahora. Espera un minuto e inténtalo de nuevo, o elige otro modelo arriba.",
+        no_disponible: "El modelo elegido no está disponible en este momento. Prueba con otro modelo gratuito del selector o inténtalo más tarde.",
+        modelo_no_gratis: "Ese modelo ya no es gratuito, así que no lo usamos. Elige otro modelo del selector.",
+        conexion: "No pudimos conectar con el servicio de IA. Revisa tu conexión a internet e inténtalo de nuevo.",
+        sin_clave: "El asistente con IA no está configurado todavía. Mientras tanto, consulta los canales oficiales de RIWI.",
+        entrada: "No pudimos procesar tu pregunta. Intenta escribirla de otra forma."
+      };
 
       if (!chats.some(function (c) { return c.id === activoId; })) activoId = null;
 
@@ -210,7 +251,9 @@ export function iniciarChat() {
         if (mensaje.rol !== "usuario") {
           var etiqueta = document.createElement("span");
           etiqueta.className = "etiqueta-auto";
-          etiqueta.textContent = "Respuesta automática";
+          etiqueta.textContent = mensaje.modelo
+            ? "Generado con IA · " + (nombresModelos[mensaje.modelo] || mensaje.modelo)
+            : "Respuesta automática";
           burbuja.appendChild(etiqueta);
         }
         burbuja.appendChild(document.createTextNode(mensaje.texto));
@@ -281,7 +324,7 @@ export function iniciarChat() {
         conversacion.appendChild(crearBienvenida());
         var chat = chatActivo();
         if (chat) chat.mensajes.forEach(function (m) { conversacion.appendChild(crearBurbuja(m)); });
-        if (estaRespondiendo()) conversacion.appendChild(crearEscribiendo());
+        if (estaRespondiendo() && pendientes[activoId] !== "transmitiendo") conversacion.appendChild(crearEscribiendo());
         conversacion.scrollTop = conversacion.scrollHeight;
       }
 
@@ -338,32 +381,98 @@ export function iniciarChat() {
         pintarTodo();
 
         var idDelChat = chat.id;
-        setTimeout(function () {
-          var resultado;
-          try {
-            resultado = window.RiwiFAQ.buscarRespuesta(pregunta);
-          } catch (fallo) {
-            console.error("No se pudo generar la respuesta:", fallo);
-            resultado = {
-              tipo: "error",
-              texto: "No tengo información suficiente para responder esa pregunta. Te recomiendo consultar los canales oficiales de RIWI para obtener información confirmada. ¿Puedo ayudarte con otra consulta sobre nuestro programa?"
-            };
-          }
-          var respuesta = { rol: "asistente", texto: resultado.texto };
-          if (resultado.regla) respuesta.regla = resultado.regla;
-          if ((resultado.tipo === "respuesta" || resultado.tipo === "derivar") && resultado.fuente) respuesta.fuente = resultado.fuente;
-          if (resultado.tipo !== "respuesta" && resultado.tipo !== "saludo" && resultado.tipo !== "derivar") respuesta.error = true;
+        var local = window.RiwiFAQ.buscarRespuesta(pregunta);
 
+        function terminar(respuesta) {
           delete pendientes[idDelChat];
           var destino = chats.find(function (c) { return c.id === idDelChat; });
           if (destino) {
-            destino.mensajes.push(respuesta);
+            if (respuesta && destino.mensajes.indexOf(respuesta) === -1) destino.mensajes.push(respuesta);
             destino.actualizado = Date.now();
             guardar();
           }
           pintarTodo();
           if (activoId === idDelChat) campo.focus();
-        }, 700 + Math.random() * 600);
+        }
+
+        // Alto impacto y saludos: respuesta fija, nunca se envían al modelo.
+        if (local.tipo === "derivar" || local.tipo === "saludo") {
+          setTimeout(function () {
+            var r = { rol: "asistente", texto: local.texto };
+            if (local.regla) r.regla = local.regla;
+            if (local.fuente) r.fuente = local.fuente;
+            terminar(r);
+          }, 400);
+          return;
+        }
+
+        var destinoChat = chats.find(function (c) { return c.id === idDelChat; });
+        var historial = destinoChat.mensajes.slice(0, -1).slice(-10).filter(function (m) { return !m.error; })
+          .map(function (m) { return { rol: m.rol, texto: m.texto }; });
+        var modelo = selectorModelo.value || MODELO_POR_DEFECTO;
+        var respuesta = null;
+        var programado = false;
+
+        function repintarPronto() {
+          if (programado) return;
+          programado = true;
+          requestAnimationFrame(function () { programado = false; if (activoId === idDelChat) pintarConversacion(); });
+        }
+
+        function mostrarError(codigo) {
+          var texto = ERRORES[codigo] || ERRORES.conexion;
+          if (local.tipo === "respuesta") texto += "\n\nMientras tanto, esta es la respuesta fija de nuestras preguntas frecuentes: " + local.texto;
+          var r = { rol: "asistente", texto: texto, error: true };
+          if (local.tipo === "respuesta") { r.regla = local.regla; r.fuente = local.fuente; }
+          if (respuesta && destinoChat) destinoChat.mensajes.splice(destinoChat.mensajes.indexOf(respuesta), 1);
+          terminar(r);
+        }
+
+        fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pregunta: pregunta, modelo: modelo, historial: historial })
+        }).then(function (r) {
+          if (!r.ok || !r.body) {
+            return r.json().catch(function () { return {}; }).then(function (j) {
+              if (j.codigo === "derivar") {
+                terminar({ rol: "asistente", texto: local.texto, regla: local.regla, fuente: local.fuente });
+              } else {
+                mostrarError(j.codigo || (r.status === 429 ? "limite" : "no_disponible"));
+              }
+            });
+          }
+          var lector = r.body.getReader();
+          var dec = new TextDecoder();
+          var bruto = "";
+          function leerTrozo() {
+            return lector.read().then(function (paso) {
+              if (paso.done) {
+                if (!bruto.trim()) return mostrarError("no_disponible");
+                var partes = bruto.split(/\n?\s*\**Regla\**:\s*/i);
+                respuesta.texto = partes[0].trim();
+                respuesta.regla = (partes[1] ? partes[1].trim() + " · " : "") + "Generado por un modelo de IA con las reglas de RIWI; verifica en la fuente oficial.";
+                return terminar(respuesta);
+              }
+              var trozo = dec.decode(paso.value, { stream: true });
+              if (trozo.indexOf("\u0000ERROR") !== -1) { lector.cancel(); return mostrarError("no_disponible"); }
+              bruto += trozo;
+              if (!respuesta) {
+                respuesta = { rol: "asistente", texto: "", modelo: modelo, fuente: { texto: "Sitio oficial de RIWI", url: "https://riwi.io" } };
+                destinoChat.mensajes.push(respuesta);
+                delete pendientes[idDelChat];
+                pendientes[idDelChat] = "transmitiendo";
+              }
+              respuesta.texto = bruto.split(/\n?\s*\**Regla\**:/i)[0];
+              repintarPronto();
+              return leerTrozo();
+            });
+          }
+          return leerTrozo();
+        }).catch(function (fallo) {
+          console.error("No se pudo generar la respuesta:", fallo);
+          mostrarError("conexion");
+        });
       }
 
       formulario.addEventListener("submit", function (evento) {
@@ -392,6 +501,7 @@ export function iniciarChat() {
         if (sugerencia && !sugerencia.disabled) enviarPregunta(sugerencia.textContent);
       });
 
+      cargarModelos();
       pintarConsentimiento();
       pintarTodo();
     }
