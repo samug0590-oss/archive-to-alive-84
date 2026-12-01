@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## RIWI assistant
+- The chat UI in src/lib/riwi-chat.ts and src/lib/riwi-faq.ts is a verbatim port of the original static prototype, loaded client-side from src/routes/index.tsx; why: keeps behaviour identical to the source.
+- Chat history and theme stay in browser localStorage; why: the source app had no backend.

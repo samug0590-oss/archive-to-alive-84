@@ -1,0 +1,7 @@
+[
+ {"capability":"code","source":"index.html (static prototype)","outcome":"migrate","status":"done","next_action":"none"},
+ {"capability":"schema/records/auth","source":"none (no backend)","outcome":"not applicable","status":"verified-absent","next_action":"none"},
+ {"capability":"chat history storage","source":"browser localStorage","outcome":"preserved as-is","status":"done","next_action":"none"},
+ {"capability":"external providers/endpoints/secrets","source":"none","outcome":"not applicable","status":"verified-absent","next_action":"none"},
+ {"capability":"verification","source":"-","outcome":"browser check","status":"verified","next_action":"none"}
+]
