@@ -12,6 +12,27 @@
   var MENSAJE_DESCONOCIDO =
     "No tengo información suficiente para responder esa pregunta. Te recomiendo consultar los canales oficiales de RIWI para obtener información confirmada. ¿Puedo ayudarte con otra consulta sobre nuestro programa?";
 
+  /*
+   * Alto impacto: admisión, permanencia, beca o salud. El asistente solo
+   * informa y deriva a una persona; nunca decide sobre el caso de nadie.
+   */
+  var ALTO_IMPACTO = {
+    id: "alto-impacto",
+    pregunta: "Decisiones sobre tu caso (admisión, beca, permanencia o salud)",
+    respuesta:
+      "No puedo tomar decisiones sobre tu caso ni evaluar tu perfil: la admisión, la beca, la permanencia o cualquier tema de salud los revisa siempre una persona del equipo de RIWI, con los mismos criterios para todos. Te recomiendo hablar con un coach usando el botón «Hablar con un coach». Puedo darte información general sobre el programa mientras tanto.",
+    patrones: [
+      /\bme (van a |vana )?(aceptar|aceptan|aceptaran|admitir|admiten|seleccionar|seleccionan|escoger|escogen|rechazar|rechazan)\b/,
+      /\b(quede|pase|aprobe|perdi) (en )?(el |la )?(proceso|examen|filtro|prueba|seleccion|admision)\b/,
+      /\b(soy|seria) (apto|apta|buen candidato|buena candidata|elegible)\b/,
+      /\b(cumplo|califico) (con )?(el perfil|los requisitos|para)\b/,
+      /\b(tengo|tendria) (posibilidad|posibilidades|chance|oportunidad) de (entrar|quedar|ingresar|ser)/,
+      /\bme (van a |pueden )?(sacar|expulsar|quitar la beca)\b/,
+      /\bperder (la )?beca\b/,
+      /\b(salud|enfermedad|enfermo|enferma|depresion|ansiedad|discapacidad|embarazo|embarazada|medicamento|psicolog|suicid)/
+    ]
+  };
+
   var CATEGORIAS = [
     {
       id: "edad",
@@ -197,13 +218,29 @@
     var limpio = normalizar(texto);
     if (!limpio) return null;
 
+    if (ALTO_IMPACTO.patrones.some(function (p) { return p.test(limpio); })) {
+      return {
+        tipo: "derivar",
+        id: ALTO_IMPACTO.id,
+        texto: ALTO_IMPACTO.respuesta,
+        regla: "Tema de alto impacto: el asistente informa y deriva a una persona, nunca decide.",
+        fuente: FUENTE
+      };
+    }
+
     for (var i = 0; i < CATEGORIAS.length; i++) {
       var categoria = CATEGORIAS[i];
       var coincide = categoria.patrones.some(function (patron) {
         return patron.test(limpio);
       });
       if (coincide) {
-        return { tipo: "respuesta", id: categoria.id, texto: categoria.respuesta, fuente: FUENTE };
+        return {
+          tipo: "respuesta",
+          id: categoria.id,
+          texto: categoria.respuesta,
+          regla: "Pregunta frecuente «" + categoria.pregunta + "» (respuesta fija, igual para todas las personas).",
+          fuente: FUENTE
+        };
       }
     }
 
@@ -214,14 +251,41 @@
       return { tipo: "saludo", texto: "¡Con gusto! Si tienes otra duda sobre el programa, aquí estoy." };
     }
 
-    return { tipo: "desconocido", texto: MENSAJE_DESCONOCIDO };
+    return {
+      tipo: "desconocido",
+      texto: MENSAJE_DESCONOCIDO,
+      regla: "Ninguna pregunta frecuente coincide; el asistente no inventa respuestas."
+    };
+  }
+
+  /*
+   * Oculta datos personales antes de procesar o guardar el texto
+   * (Ley 1581 de 2012: minimizar los datos tratados).
+   */
+  function ocultarDatosPersonales(texto) {
+    var ocultos = 0;
+    function marca(etiqueta) { return function () { ocultos++; return etiqueta; }; }
+    var r = String(texto)
+      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, marca("[correo oculto]"))
+      .replace(/\b(calle|carrera|cra|cll|cl|kr|avenida|av|diagonal|dg|transversal|tv)\.?\s*\d+[a-z]?\s*(#|no\.?|n°)?\s*[\d\w-]*(\s*-\s*\d+)?/gi, marca("[dirección oculta]"))
+      .replace(/\+?\d[\d\s().-]{5,}\d/g, function (m) {
+        if (m.replace(/\D/g, "").length < 7) return m;
+        ocultos++;
+        return "[número oculto]";
+      })
+      .replace(/\b([Mm]e llamo|[Mm]i nombre es|[Ss]oy)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){0,3})/g, function (_, intro) {
+        ocultos++;
+        return intro + " [nombre oculto]";
+      });
+    return { texto: r, ocultos: ocultos };
   }
 
   var api = {
     CATEGORIAS: CATEGORIAS,
     MENSAJE_DESCONOCIDO: MENSAJE_DESCONOCIDO,
     normalizar: normalizar,
-    buscarRespuesta: buscarRespuesta
+    buscarRespuesta: buscarRespuesta,
+    ocultarDatosPersonales: ocultarDatosPersonales
   };
 
     global.RiwiFAQ = api;

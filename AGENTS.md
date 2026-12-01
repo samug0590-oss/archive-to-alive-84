@@ -32,3 +32,6 @@ use the editor.
 ## RIWI assistant
 - The chat UI in src/lib/riwi-chat.ts and src/lib/riwi-faq.ts is a verbatim port of the original static prototype, loaded client-side from src/routes/index.tsx; why: keeps behaviour identical to the source.
 - Chat history and theme stay in browser localStorage; why: the source app had no backend.
+- Personal data is redacted with RiwiFAQ.ocultarDatosPersonales before matching or storing; why: data minimisation (Colombian Ley 1581/2012).
+- Chats are saved to localStorage only after explicit consent (key riwi-consentimiento); why: nothing is kept without the user knowing and agreeing.
+- High-impact questions (admission, scholarship, health) return tipo "derivar" before FAQ matching, and every answer carries a "regla"; why: the assistant informs and hands off, never decides, and explains itself.

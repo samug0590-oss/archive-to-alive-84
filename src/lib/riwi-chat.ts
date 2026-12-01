@@ -28,7 +28,13 @@ export function iniciarChat() {
       var botonMenu = document.getElementById("abrir-historial");
       var velo = document.getElementById("velo");
 
-      var chats = leer(CLAVE_CHATS, []);
+      var CLAVE_CONSENTIMIENTO = "riwi-consentimiento";
+      var consentimiento = leer(CLAVE_CONSENTIMIENTO, null); // "si" | "no" | null
+      var panelConsentimiento = document.getElementById("consentimiento");
+      var pieHistorial = document.getElementById("historial-pie");
+
+      // Sin consentimiento expreso no se lee ni se guarda nada del chat.
+      var chats = consentimiento === "si" ? leer(CLAVE_CHATS, []) : [];
       var activoId = leer(CLAVE_ACTIVO, null);
       var pendientes = {};
 
@@ -42,6 +48,7 @@ export function iniciarChat() {
       }
 
       function guardar() {
+        if (consentimiento !== "si") return;
         try {
           localStorage.setItem(CLAVE_CHATS, JSON.stringify(chats));
           localStorage.setItem(CLAVE_ACTIVO, JSON.stringify(activoId));
@@ -51,6 +58,44 @@ export function iniciarChat() {
       function chatActivo() {
         return chats.find(function (c) { return c.id === activoId; }) || null;
       }
+
+      /* ---------- Consentimiento ---------- */
+      function pintarConsentimiento() {
+        panelConsentimiento.hidden = consentimiento !== null;
+        pieHistorial.textContent = consentimiento === "si"
+          ? "Guardamos tus chats (ya sin datos personales) solo en este navegador. Puedes borrarlos o retirar el permiso."
+          : "Tus chats no se guardan: se pierden al cerrar o recargar la página.";
+        var retirar = document.getElementById("cambiar-consentimiento");
+        retirar.textContent = consentimiento === "si" ? "Dejar de guardar y borrar mis chats" : "Cambiar preferencia de guardado";
+      }
+
+      function decidir(valor) {
+        consentimiento = valor;
+        try {
+          localStorage.setItem(CLAVE_CONSENTIMIENTO, JSON.stringify(valor));
+          if (valor !== "si") {
+            localStorage.removeItem(CLAVE_CHATS);
+            localStorage.removeItem(CLAVE_ACTIVO);
+          }
+        } catch (e) {}
+        guardar();
+        pintarConsentimiento();
+      }
+
+      document.getElementById("aceptar-guardado").addEventListener("click", function () { decidir("si"); });
+      document.getElementById("rechazar-guardado").addEventListener("click", function () { decidir("no"); });
+      document.getElementById("cambiar-consentimiento").addEventListener("click", function () {
+        if (consentimiento === "si") {
+          chats = [];
+          activoId = null;
+          decidir("no");
+          pintarTodo();
+        } else {
+          consentimiento = null;
+          try { localStorage.removeItem(CLAVE_CONSENTIMIENTO); } catch (e) {}
+          pintarConsentimiento();
+        }
+      });
 
       /* ---------- Tema ---------- */
       function aplicarTema(tema) {
@@ -162,7 +207,20 @@ export function iniciarChat() {
         var burbuja = document.createElement("div");
         var clases = mensaje.rol === "usuario" ? "usuario" : "asistente" + (mensaje.error ? " error" : "");
         burbuja.className = "mensaje " + clases;
+        if (mensaje.rol !== "usuario") {
+          var etiqueta = document.createElement("span");
+          etiqueta.className = "etiqueta-auto";
+          etiqueta.textContent = "Respuesta automática";
+          burbuja.appendChild(etiqueta);
+        }
         burbuja.appendChild(document.createTextNode(mensaje.texto));
+
+        if (mensaje.regla) {
+          var regla = document.createElement("p");
+          regla.className = "fuente regla";
+          regla.textContent = "Por qué: " + mensaje.regla;
+          burbuja.appendChild(regla);
+        }
 
         if (mensaje.fuente) {
           var p = document.createElement("p");
@@ -183,8 +241,12 @@ export function iniciarChat() {
       function crearBienvenida() {
         var burbuja = document.createElement("div");
         burbuja.className = "mensaje asistente";
+        var etiqueta = document.createElement("span");
+        etiqueta.className = "etiqueta-auto";
+        etiqueta.textContent = "Respuesta automática";
+        burbuja.appendChild(etiqueta);
         burbuja.appendChild(document.createTextNode(
-          "¡Hola! Soy el asistente de RIWI. Puedo resolver dudas frecuentes sobre el programa. Elige una pregunta o escribe la tuya."
+          "¡Hola! Soy el asistente automático de RIWI. Resuelvo dudas frecuentes sobre el programa; no tomo decisiones sobre tu caso. No necesito tu nombre ni tus datos personales. Elige una pregunta o escribe la tuya."
         ));
         var grupo = document.createElement("div");
         grupo.className = "sugerencias";
@@ -240,7 +302,8 @@ export function iniciarChat() {
       }
 
       function enviarPregunta(texto) {
-        var pregunta = texto.trim();
+        var limpieza = window.RiwiFAQ.ocultarDatosPersonales(texto.trim());
+        var pregunta = limpieza.texto;
         if (!pregunta) {
           ayuda.textContent = "Escribe una pregunta antes de enviar.";
           campo.setAttribute("aria-invalid", "true");
@@ -261,7 +324,9 @@ export function iniciarChat() {
           activoId = chat.id;
         }
 
-        ayuda.textContent = "";
+        ayuda.textContent = limpieza.ocultos > 0
+          ? "Ocultamos datos personales de tu mensaje: no hacen falta para responderte."
+          : "";
         campo.removeAttribute("aria-invalid");
         campo.value = "";
         ajustarAltura();
@@ -285,8 +350,9 @@ export function iniciarChat() {
             };
           }
           var respuesta = { rol: "asistente", texto: resultado.texto };
-          if (resultado.tipo === "respuesta" && resultado.fuente) respuesta.fuente = resultado.fuente;
-          if (resultado.tipo !== "respuesta" && resultado.tipo !== "saludo") respuesta.error = true;
+          if (resultado.regla) respuesta.regla = resultado.regla;
+          if ((resultado.tipo === "respuesta" || resultado.tipo === "derivar") && resultado.fuente) respuesta.fuente = resultado.fuente;
+          if (resultado.tipo !== "respuesta" && resultado.tipo !== "saludo" && resultado.tipo !== "derivar") respuesta.error = true;
 
           delete pendientes[idDelChat];
           var destino = chats.find(function (c) { return c.id === idDelChat; });
@@ -326,5 +392,6 @@ export function iniciarChat() {
         if (sugerencia && !sugerencia.disabled) enviarPregunta(sugerencia.textContent);
       });
 
+      pintarConsentimiento();
       pintarTodo();
     }
