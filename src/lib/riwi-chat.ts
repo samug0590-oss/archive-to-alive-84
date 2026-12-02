@@ -1,9 +1,28 @@
 // @ts-nocheck -- verbatim port of the original prototype chat UI script
 import "./riwi-faq";
 
+const inicializaciones = new WeakMap();
+
 export function iniciarChat() {
-  if (document.documentElement.dataset.riwiIniciado) return;
-  document.documentElement.dataset.riwiIniciado = "1";
+  var raiz = document.getElementById("app");
+  if (!raiz) return function () {};
+  var existente = inicializaciones.get(raiz);
+  if (existente) return existente;
+  var conectado = true;
+  var eventos = [];
+  var solicitudes = new Set();
+  function escuchar(elemento, tipo, manejador) {
+    elemento.addEventListener(tipo, manejador);
+    eventos.push(function () { elemento.removeEventListener(tipo, manejador); });
+  }
+  function desconectar() {
+    if (!conectado) return;
+    conectado = false;
+    eventos.forEach(function (quitar) { quitar(); });
+    solicitudes.forEach(function (controlador) { controlador.abort(); });
+    inicializaciones.delete(raiz);
+  }
+  inicializaciones.set(raiz, desconectar);
 
       var CLAVE_CHATS = "riwi-chats";
       var CLAVE_ACTIVO = "riwi-chat-activo";
@@ -94,9 +113,9 @@ export function iniciarChat() {
         pintarConsentimiento();
       }
 
-      document.getElementById("aceptar-guardado").addEventListener("click", function () { decidir("si"); });
-      document.getElementById("rechazar-guardado").addEventListener("click", function () { decidir("no"); });
-      document.getElementById("cambiar-consentimiento").addEventListener("click", function () {
+      escuchar(document.getElementById("aceptar-guardado"), "click", function () { decidir("si"); });
+      escuchar(document.getElementById("rechazar-guardado"), "click", function () { decidir("no"); });
+      escuchar(document.getElementById("cambiar-consentimiento"), "click", function () {
         if (consentimiento === "si") {
           chats = [];
           activoId = null;
@@ -117,7 +136,7 @@ export function iniciarChat() {
         botonTema.setAttribute("aria-label", oscuro ? "Activar modo claro" : "Activar modo oscuro");
       }
 
-      botonTema.addEventListener("click", function () {
+      escuchar(botonTema, "click", function () {
         var siguiente = document.documentElement.getAttribute("data-tema") === "oscuro" ? "claro" : "oscuro";
         aplicarTema(siguiente);
         try { localStorage.setItem("riwi-tema", siguiente); } catch (e) {}
@@ -172,7 +191,7 @@ export function iniciarChat() {
         });
       }
 
-      lista.addEventListener("click", function (evento) {
+      escuchar(lista, "click", function (evento) {
         var borrar = evento.target.closest("[data-borrar]");
         if (borrar) {
           var id = borrar.dataset.borrar;
@@ -192,7 +211,7 @@ export function iniciarChat() {
         }
       });
 
-      botonNuevo.addEventListener("click", function () {
+      escuchar(botonNuevo, "click", function () {
         activoId = null;
         guardar();
         pintarTodo();
@@ -208,9 +227,9 @@ export function iniciarChat() {
         app.classList.remove("historial-abierto");
         botonMenu.setAttribute("aria-expanded", "false");
       }
-      botonMenu.addEventListener("click", abrirHistorial);
-      velo.addEventListener("click", cerrarHistorial);
-      document.addEventListener("keydown", function (e) {
+      escuchar(botonMenu, "click", abrirHistorial);
+      escuchar(velo, "click", cerrarHistorial);
+      escuchar(document, "keydown", function (e) {
         if (e.key === "Escape") cerrarHistorial();
       });
 
@@ -355,6 +374,7 @@ export function iniciarChat() {
         var local = window.RiwiFAQ.buscarRespuesta(pregunta);
 
         function terminar(respuesta) {
+          if (!conectado) return;
           delete pendientes[idDelChat];
           var destino = chats.find(function (c) { return c.id === idDelChat; });
           if (destino) {
@@ -366,14 +386,12 @@ export function iniciarChat() {
           if (activoId === idDelChat) campo.focus();
         }
 
-        // Alto impacto y saludos: respuesta fija, nunca se envían al modelo.
-        if (local.tipo === "derivar" || local.tipo === "saludo") {
-          setTimeout(function () {
-            var r = { rol: "asistente", texto: local.texto };
-            if (local.regla) r.regla = local.regla;
-            if (local.fuente) r.fuente = local.fuente;
-            terminar(r);
-          }, 400);
+        // FAQ oficial, alto impacto y saludos: respuesta inmediata, sin IA.
+        if (local.tipo === "respuesta" || local.tipo === "derivar" || local.tipo === "saludo") {
+          var r = { rol: "asistente", texto: local.texto };
+          if (local.regla) r.regla = local.regla;
+          if (local.fuente) r.fuente = local.fuente;
+          terminar(r);
           return;
         }
 
@@ -387,23 +405,26 @@ export function iniciarChat() {
         function repintarPronto() {
           if (programado) return;
           programado = true;
-          requestAnimationFrame(function () { programado = false; if (activoId === idDelChat) pintarConversacion(); });
+          requestAnimationFrame(function () { programado = false; if (conectado && activoId === idDelChat) pintarConversacion(); });
         }
 
         function mostrarError(codigo) {
           var texto = ERRORES[codigo] || ERRORES.conexion;
-          if (local.tipo === "respuesta") texto += "\n\nMientras tanto, esta es la respuesta fija de nuestras preguntas frecuentes: " + local.texto;
           var r = { rol: "asistente", texto: texto, error: true };
-          if (local.tipo === "respuesta") { r.regla = local.regla; r.fuente = local.fuente; }
           if (respuesta && destinoChat) destinoChat.mensajes.splice(destinoChat.mensajes.indexOf(respuesta), 1);
           terminar(r);
         }
 
+        var controlador = new AbortController();
+        solicitudes.add(controlador);
+        var limiteEspera = setTimeout(function () { controlador.abort(); }, 30000);
         fetch("/api/chat", {
+          signal: controlador.signal,
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pregunta: pregunta, modelo: modelo, historial: historial })
         }).then(function (r) {
+          if (!conectado) return;
           if (!r.ok || !r.body) {
             return r.json().catch(function () { return {}; }).then(function (j) {
               if (j.codigo === "derivar") {
@@ -418,6 +439,7 @@ export function iniciarChat() {
           var bruto = "";
           function leerTrozo() {
             return lector.read().then(function (paso) {
+              if (!conectado) { lector.cancel(); return; }
               if (paso.done) {
                 if (!bruto.trim()) return mostrarError("no_disponible");
                 var partes = bruto.split(/\n?\s*\**Regla\**:\s*/i);
@@ -441,24 +463,28 @@ export function iniciarChat() {
           }
           return leerTrozo();
         }).catch(function (fallo) {
+          if (!conectado) return;
           console.error("No se pudo generar la respuesta:", fallo);
           mostrarError("conexion");
+        }).finally(function () {
+          clearTimeout(limiteEspera);
+          solicitudes.delete(controlador);
         });
       }
 
-      formulario.addEventListener("submit", function (evento) {
+      escuchar(formulario, "submit", function (evento) {
         evento.preventDefault();
         enviarPregunta(campo.value);
       });
 
-      campo.addEventListener("keydown", function (evento) {
+      escuchar(campo, "keydown", function (evento) {
         if (evento.key !== "Enter" || evento.shiftKey) return;
         if (evento.isComposing || evento.keyCode === 229) return;
         evento.preventDefault();
         enviarPregunta(campo.value);
       });
 
-      campo.addEventListener("input", function () {
+      escuchar(campo, "input", function () {
         if (campo.value.trim()) {
           ayuda.textContent = "";
           campo.removeAttribute("aria-invalid");
@@ -467,7 +493,7 @@ export function iniciarChat() {
         actualizarBoton();
       });
 
-      conversacion.addEventListener("click", function (evento) {
+      escuchar(conversacion, "click", function (evento) {
         var sugerencia = evento.target.closest(".sugerencia");
         if (sugerencia && !sugerencia.disabled) enviarPregunta(sugerencia.textContent);
       });
@@ -475,4 +501,5 @@ export function iniciarChat() {
       cargarModelos();
       pintarConsentimiento();
       pintarTodo();
+      return desconectar;
     }

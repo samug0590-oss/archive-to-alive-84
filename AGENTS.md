@@ -30,7 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## RIWI assistant
-- The chat UI in src/lib/riwi-chat.ts and src/lib/riwi-faq.ts is a verbatim port of the original static prototype, loaded client-side from src/routes/index.tsx; why: keeps behaviour identical to the source.
+- The prototype chat UI initializes per mounted DOM root and returns cleanup for listeners and pending requests; the route cancels late initialization on unmount; why: remounts and live updates must not disconnect or duplicate chat controls.
+- Matched FAQ answers, greetings, and high-impact handoffs are returned locally; only unmatched questions use the fixed AI model; why: official answers stay immediate and independent of external availability.
 - Chat history and theme stay in browser localStorage; why: the source app had no backend.
 - Personal data is redacted with RiwiFAQ.ocultarDatosPersonales before matching or storing; why: data minimisation (Colombian Ley 1581/2012).
 - Chats are saved to localStorage only after explicit consent (key riwi-consentimiento); why: nothing is kept without the user knowing and agreeing.
