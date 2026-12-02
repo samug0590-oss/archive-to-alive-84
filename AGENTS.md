@@ -35,3 +35,4 @@ use the editor.
 - Personal data is redacted with RiwiFAQ.ocultarDatosPersonales before matching or storing; why: data minimisation (Colombian Ley 1581/2012).
 - Chats are saved to localStorage only after explicit consent (key riwi-consentimiento); why: nothing is kept without the user knowing and agreeing.
 - High-impact questions (admission, scholarship, health) return tipo "derivar" before FAQ matching, and every answer carries a "regla"; why: the assistant informs and hands off, never decides, and explains itself.
+- The AI model is fixed server-side (MODELO_POR_DEFECTO, ERNIE 5.5 Flash) and the client's model value is ignored; why: chosen after testing all free models, users must not change it.

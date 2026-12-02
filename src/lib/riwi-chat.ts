@@ -37,43 +37,14 @@ export function iniciarChat() {
       var chats = consentimiento === "si" ? leer(CLAVE_CHATS, []) : [];
       var activoId = leer(CLAVE_ACTIVO, null);
       var pendientes = {};
-      var selectorModelo = document.getElementById("modelo");
-      var CLAVE_MODELO = "riwi-modelo";
-      var MODELO_POR_DEFECTO = "particle-ai/particle-1:free";
-      var nombresModelos = {};
-
-      /* ---------- Selector de modelos gratuitos ---------- */
-      function cargarModelos() {
-        var preferido = leer(CLAVE_MODELO, MODELO_POR_DEFECTO);
-        fetch("/api/modelos")
-          .then(function (r) { return r.json(); })
-          .then(function (datos) {
-            var modelos = datos.modelos || [];
-            if (!modelos.length) modelos = [{ id: MODELO_POR_DEFECTO, nombre: "Particle-1" }];
-            selectorModelo.innerHTML = "";
-            modelos.forEach(function (m) {
-              nombresModelos[m.id] = m.nombre;
-              var o = document.createElement("option");
-              o.value = m.id;
-              o.textContent = m.nombre + " (gratis)";
-              selectorModelo.appendChild(o);
-            });
-            var elegido = modelos.some(function (m) { return m.id === preferido; }) ? preferido
-              : (modelos.some(function (m) { return m.id === datos.porDefecto; }) ? datos.porDefecto : modelos[0].id);
-            selectorModelo.value = elegido;
-          })
-          .catch(function () {
-            selectorModelo.innerHTML = '<option value="' + MODELO_POR_DEFECTO + '">Particle-1 (gratis)</option>';
-          });
-      }
-      selectorModelo.addEventListener("change", function () {
-        try { localStorage.setItem(CLAVE_MODELO, JSON.stringify(selectorModelo.value)); } catch (e) {}
-      });
+      var MODELO_POR_DEFECTO = "baidu/ernie-5.5-flash-preview:free";
+      var nombresModelos = { "baidu/ernie-5.5-flash-preview:free": "ERNIE 5.5 Flash" };
+      function cargarModelos() {}
 
       var ERRORES = {
-        limite: "El modelo gratuito alcanzó su límite de uso por ahora. Espera un minuto e inténtalo de nuevo, o elige otro modelo arriba.",
-        no_disponible: "El modelo elegido no está disponible en este momento. Prueba con otro modelo gratuito del selector o inténtalo más tarde.",
-        modelo_no_gratis: "Ese modelo ya no es gratuito, así que no lo usamos. Elige otro modelo del selector.",
+        limite: "El modelo gratuito alcanzó su límite de uso por ahora. Espera un minuto e inténtalo de nuevo.",
+        no_disponible: "El modelo de IA no está disponible en este momento. Inténtalo más tarde o consulta los canales oficiales de RIWI.",
+        modelo_no_gratis: "El modelo de IA ya no es gratuito, así que no lo usamos. Consulta los canales oficiales de RIWI.",
         conexion: "No pudimos conectar con el servicio de IA. Revisa tu conexión a internet e inténtalo de nuevo.",
         sin_clave: "El asistente con IA no está configurado todavía. Mientras tanto, consulta los canales oficiales de RIWI.",
         entrada: "No pudimos procesar tu pregunta. Intenta escribirla de otra forma."
@@ -409,7 +380,7 @@ export function iniciarChat() {
         var destinoChat = chats.find(function (c) { return c.id === idDelChat; });
         var historial = destinoChat.mensajes.slice(0, -1).slice(-10).filter(function (m) { return !m.error; })
           .map(function (m) { return { rol: m.rol, texto: m.texto }; });
-        var modelo = selectorModelo.value || MODELO_POR_DEFECTO;
+        var modelo = MODELO_POR_DEFECTO;
         var respuesta = null;
         var programado = false;
 

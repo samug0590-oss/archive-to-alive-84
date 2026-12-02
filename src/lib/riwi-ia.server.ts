@@ -8,7 +8,9 @@ type Faq = {
 };
 export const faq = (globalThis as unknown as { RiwiFAQ: Faq }).RiwiFAQ;
 
-export const MODELO_POR_DEFECTO = "particle-ai/particle-1:free";
+// Fixed model chosen by evaluation (5/5 tests, fastest, cites rules); users cannot change it.
+export const MODELO_POR_DEFECTO = "baidu/ernie-5.5-flash-preview:free";
+export const NOMBRE_MODELO = "ERNIE 5.5 Flash";
 const URL_MODELOS = "https://openrouter.ai/api/v1/models";
 export const URL_CHAT = "https://openrouter.ai/api/v1/chat/completions";
 

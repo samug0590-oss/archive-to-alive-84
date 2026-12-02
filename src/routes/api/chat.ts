@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { URL_CHAT, faq, modelosGratis, promptSistema } from "@/lib/riwi-ia.server";
+import { MODELO_POR_DEFECTO, URL_CHAT, faq, modelosGratis, promptSistema } from "@/lib/riwi-ia.server";
 
 const Entrada = z.object({
   pregunta: z.string().trim().min(1).max(500),
-  modelo: z.string().min(1).max(120),
+  modelo: z.string().max(120).optional(),
   historial: z
     .array(z.object({ rol: z.enum(["usuario", "asistente"]), texto: z.string().max(4000) }))
     .max(12)
@@ -23,7 +23,8 @@ export const Route = createFileRoute("/api/chat")({
 
         const parsed = Entrada.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return fallo("entrada", 400);
-        const { modelo, historial } = parsed.data;
+        const { historial } = parsed.data;
+        const modelo = MODELO_POR_DEFECTO; // fixed; client value ignored
         // Ley 1581: sanitize again on the server before anything leaves for the external API.
         const pregunta = limpiar(parsed.data.pregunta);
 
