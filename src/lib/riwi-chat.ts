@@ -1,5 +1,5 @@
 // @ts-nocheck -- verbatim port of the original prototype chat UI script
-import "./riwi-faq";
+import { RiwiFAQ } from "./riwi-faq";
 
 const inicializaciones = new WeakMap();
 
@@ -335,7 +335,7 @@ export function iniciarChat() {
       }
 
       function enviarPregunta(texto) {
-        var limpieza = window.RiwiFAQ.ocultarDatosPersonales(texto.trim());
+        var limpieza = RiwiFAQ.ocultarDatosPersonales(texto.trim());
         var pregunta = limpieza.texto;
         if (!pregunta) {
           ayuda.textContent = "Escribe una pregunta antes de enviar.";
@@ -371,7 +371,7 @@ export function iniciarChat() {
         pintarTodo();
 
         var idDelChat = chat.id;
-        var local = window.RiwiFAQ.buscarRespuesta(pregunta);
+        var local = RiwiFAQ.buscarRespuesta(pregunta);
 
         function terminar(respuesta) {
           if (!conectado) return;

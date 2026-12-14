@@ -291,4 +291,4 @@
     global.RiwiFAQ = api;
 })(typeof window !== "undefined" ? window : globalThis);
 
-export {};
+export const RiwiFAQ = (globalThis as any).RiwiFAQ;
