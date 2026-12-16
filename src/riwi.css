@@ -351,10 +351,12 @@
     .sugerencia:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .escribiendo {
-      display: flex; align-items: center; gap: 4px;
+      display: grid; grid-template-columns: 8px 8px 8px minmax(0, 1fr);
+      align-items: center; gap: 4px;
       padding: 14px 16px;
+      white-space: normal;
     }
-    .escribiendo span:not(.sr-only) {
+    .escribiendo span:not(.sr-only):not(.aviso-pensando) {
       width: 8px; height: 8px; border-radius: 50%;
       background: var(--texto-suave);
       animation: rebote 1s infinite ease-in-out;
@@ -547,7 +549,9 @@
 
     /* ---------- Estado de carga del modelo ---------- */
     .aviso-pensando {
-      display: block; font-size: 0.78rem; color: var(--texto-suave); margin-top: 4px;
+      display: block; min-width: 0; margin-left: 8px;
+      font-size: 0.78rem; color: var(--texto-suave);
+      white-space: normal; overflow-wrap: normal;
     }
     .selector-modelo { cursor: pointer; }
     .selector-modelo select:disabled { cursor: wait; opacity: 0.8; }
