@@ -32,6 +32,10 @@ describe("Ética del asistente", () => {
     expect(api.buscarRespuesta("¿Me van a aceptar en RIWI?").tipo).toBe("derivar");
     expect(api.buscarRespuesta("Tengo ansiedad, ¿puedo estudiar?").tipo).toBe("derivar");
   });
+  it("deriva consultas sobre el estado de admisión sin decidir", () => {
+    expect(api.buscarRespuesta("¿Estoy admitido?").tipo).toBe("derivar");
+    expect(api.buscarRespuesta("¿Fui aceptada en RIWI?").tipo).toBe("derivar");
+  });
   it("explica la regla aplicada", () => {
     expect(api.buscarRespuesta("¿Qué voy a aprender?").regla).toMatch(/Pregunta frecuente/);
   });

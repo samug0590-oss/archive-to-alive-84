@@ -23,6 +23,7 @@
       "No puedo tomar decisiones sobre tu caso ni evaluar tu perfil: la admisión, la beca, la permanencia o cualquier tema de salud los revisa siempre una persona del equipo de RIWI, con los mismos criterios para todos. Te recomiendo hablar con un coach usando el botón «Hablar con un coach». Puedo darte información general sobre el programa mientras tanto.",
     patrones: [
       /\bme (van a |vana )?(aceptar|aceptan|aceptaran|admitir|admiten|seleccionar|seleccionan|escoger|escogen|rechazar|rechazan)\b/,
+      /\b(admitido|admitida|aceptado|aceptada|rechazado|rechazada|seleccionado|seleccionada)\b/,
       /\b(quede|pase|aprobe|perdi) (en )?(el |la )?(proceso|examen|filtro|prueba|seleccion|admision)\b/,
       /\b(soy|seria) (apto|apta|buen candidato|buena candidata|elegible)\b/,
       /\b(cumplo|califico) (con )?(el perfil|los requisitos|para)\b/,
