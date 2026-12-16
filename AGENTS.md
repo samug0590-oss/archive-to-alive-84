@@ -31,9 +31,11 @@ use the editor.
 
 ## RIWI assistant
 - The prototype chat UI initializes per mounted DOM root and returns cleanup for listeners and pending requests; the route cancels late initialization on unmount; why: remounts and live updates must not disconnect or duplicate chat controls.
-- Matched FAQ answers, greetings, and high-impact handoffs are returned locally; only unmatched questions use the fixed AI model; why: official answers stay immediate and independent of external availability.
+- Matched FAQ answers, greetings, and high-impact handoffs are returned locally; only unmatched questions use the AI model; why: official answers stay immediate and independent of external availability.
 - Chat history and theme stay in browser localStorage; why: the source app had no backend.
 - Personal data is redacted with RiwiFAQ.ocultarDatosPersonales before matching or storing; why: data minimisation (Colombian Ley 1581/2012).
 - Chats are saved to localStorage only after explicit consent (key riwi-consentimiento); why: nothing is kept without the user knowing and agreeing.
 - High-impact questions (admission, scholarship, health) return tipo "derivar" before FAQ matching, and every answer carries a "regla"; why: the assistant informs and hands off, never decides, and explains itself.
-- The AI model is fixed server-side (MODELO_POR_DEFECTO, ERNIE 5.5 Flash) and the client's model value is ignored; why: chosen after testing all free models, users must not change it.
+- OpenRouter is called only from src/lib/riwi-ia.server.ts via the official @openrouter/sdk with OPENROUTER_API_KEY; why: the key must never reach the browser bundle.
+- Users pick the model from /api/modelos (only :free ids with zero prompt/completion prices, text in/out); the server re-validates the free condition on every chat request and never falls back to a paid model; why: user requirement, no unexpected charges. Default: Recursive Flint free (recursive/flint-v1.1:free while recursive/flint:free is absent).
+- Flint always streams long reasoning before content (tens of seconds); the server emits \u0000PENSANDO pulses while reasoning and the client shows a thinking state with a silence-reset timeout; why: without it, requests look frozen and get aborted before the answer.

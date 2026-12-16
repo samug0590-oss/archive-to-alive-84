@@ -544,3 +544,11 @@
     }
     .selector-modelo select:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     .mensaje { white-space: pre-wrap; }
+
+    /* ---------- Estado de carga del modelo ---------- */
+    .aviso-pensando {
+      display: block; font-size: 0.78rem; color: var(--texto-suave); margin-top: 4px;
+    }
+    .selector-modelo { cursor: pointer; }
+    .selector-modelo select:disabled { cursor: wait; opacity: 0.8; }
+    .selector-modelo option { background: var(--superficie); color: var(--texto); }

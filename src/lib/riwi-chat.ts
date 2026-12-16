@@ -56,12 +56,56 @@ export function iniciarChat() {
       var chats = consentimiento === "si" ? leer(CLAVE_CHATS, []) : [];
       var activoId = leer(CLAVE_ACTIVO, null);
       var pendientes = {};
-      var MODELO_POR_DEFECTO = "baidu/ernie-5.5-flash-preview:free";
-      var nombresModelos = { "baidu/ernie-5.5-flash-preview:free": "ERNIE 5.5 Flash" };
-      function cargarModelos() {}
+      var nombresModelos = {};
+      var selectorModelo = document.getElementById("selector-modelo");
+      var modelo = leer("riwi-modelo", "");
+      function elegirModelo(id, nombre) {
+        modelo = id;
+        nombresModelos[id] = nombre;
+        try { localStorage.setItem("riwi-modelo", JSON.stringify(id)); } catch (e) {}
+      }
+      function cargarModelos() {
+        var controlador = new AbortController();
+        solicitudes.add(controlador);
+        fetch("/api/modelos", { signal: controlador.signal })
+          .then(function (r) { return r.json(); })
+          .then(function (datos) {
+            if (!conectado) return;
+            var modelos = datos.modelos || [];
+            if (!modelos.length) {
+              selectorModelo.innerHTML = "";
+              var op = document.createElement("option");
+              op.value = "";
+              op.textContent = "IA no disponible";
+              selectorModelo.appendChild(op);
+              return;
+            }
+            selectorModelo.innerHTML = "";
+            modelos.forEach(function (m) {
+              var op = document.createElement("option");
+              op.value = m.id;
+              op.textContent = m.nombre;
+              selectorModelo.appendChild(op);
+              nombresModelos[m.id] = m.nombre;
+            });
+            var elegido = modelos.some(function (m) { return m.id === modelo; }) ? modelo : datos.porDefecto;
+            elegirModelo(elegido, nombresModelos[elegido] || elegido);
+            selectorModelo.value = elegido;
+            selectorModelo.disabled = false;
+          })
+          .catch(function () {
+            if (!conectado) return;
+            selectorModelo.options[0].textContent = "No se pudo cargar el catálogo";
+          })
+          .finally(function () { solicitudes.delete(controlador); });
+      }
+      escuchar(selectorModelo, "change", function () {
+        var op = selectorModelo.options[selectorModelo.selectedIndex];
+        elegirModelo(selectorModelo.value, op ? op.textContent : selectorModelo.value);
+      });
 
       var ERRORES = {
-        limite: "El modelo gratuito alcanzó su límite de uso por ahora. Espera un minuto e inténtalo de nuevo.",
+        limite: "El modelo gratuito alcanzó su límite de uso por ahora. Espera un minuto e inténtalo de nuevo o elige otro modelo gratuito de la lista.",
         no_disponible: "El modelo de IA no está disponible en este momento. Inténtalo más tarde o consulta los canales oficiales de RIWI.",
         modelo_no_gratis: "El modelo de IA ya no es gratuito, así que no lo usamos. Consulta los canales oficiales de RIWI.",
         conexion: "No pudimos conectar con el servicio de IA. Revisa tu conexión a internet e inténtalo de nuevo.",
@@ -301,7 +345,7 @@ export function iniciarChat() {
         var indicador = document.createElement("div");
         indicador.className = "mensaje asistente escribiendo";
         indicador.innerHTML =
-          '<span></span><span></span><span></span><span class="sr-only">El asistente está escribiendo…</span>';
+          '<span></span><span></span><span></span><span class="aviso-pensando">' + (pendientes[activoId] === "pensando" ? "Pensando… los modelos gratuitos pueden tardar hasta un minuto." : "El asistente está escribiendo…") + '</span>';
         return indicador;
       }
 
@@ -398,7 +442,11 @@ export function iniciarChat() {
         var destinoChat = chats.find(function (c) { return c.id === idDelChat; });
         var historial = destinoChat.mensajes.slice(0, -1).slice(-10).filter(function (m) { return !m.error; })
           .map(function (m) { return { rol: m.rol, texto: m.texto }; });
-        var modelo = MODELO_POR_DEFECTO;
+        if (!modelo) {
+          terminar({ rol: "asistente", texto: ERRORES.sin_clave, error: true });
+          return;
+        }
+        var modeloUsado = modelo;
         var respuesta = null;
         var programado = false;
 
@@ -417,12 +465,20 @@ export function iniciarChat() {
 
         var controlador = new AbortController();
         solicitudes.add(controlador);
-        var limiteEspera = setTimeout(function () { controlador.abort(); }, 30000);
+        var inicio = Date.now();
+        var limiteEspera;
+        function reiniciarEspera() {
+          clearTimeout(limiteEspera);
+          // Free models can think for a while: allow silence up to 75s, 3 minutes in total.
+          var restante = Math.max(5000, 180000 - (Date.now() - inicio));
+          limiteEspera = setTimeout(function () { controlador.abort(); }, Math.min(75000, restante));
+        }
+        reiniciarEspera();
         fetch("/api/chat", {
           signal: controlador.signal,
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pregunta: pregunta, modelo: modelo, historial: historial })
+          body: JSON.stringify({ pregunta: pregunta, modelo: modeloUsado, historial: historial })
         }).then(function (r) {
           if (!conectado) return;
           if (!r.ok || !r.body) {
@@ -448,10 +504,14 @@ export function iniciarChat() {
                 return terminar(respuesta);
               }
               var trozo = dec.decode(paso.value, { stream: true });
+              reiniciarEspera();
               if (trozo.indexOf("\u0000ERROR") !== -1) { lector.cancel(); return mostrarError("no_disponible"); }
+              trozo = trozo.split("\u0000PENSANDO").join("");
+              if (!trozo) { pendientes[idDelChat] = "pensando"; return leerTrozo(); }
               bruto += trozo;
+              pendientes[idDelChat] = "pensando";
               if (!respuesta) {
-                respuesta = { rol: "asistente", texto: "", modelo: modelo, fuente: { texto: "Sitio oficial de RIWI", url: "https://riwi.io" } };
+                respuesta = { rol: "asistente", texto: "", modelo: modeloUsado, fuente: { texto: "Sitio oficial de RIWI", url: "https://riwi.io" } };
                 destinoChat.mensajes.push(respuesta);
                 delete pendientes[idDelChat];
                 pendientes[idDelChat] = "transmitiendo";
