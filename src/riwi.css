@@ -452,14 +452,31 @@
     a:focus-visible, button:focus-visible { outline: 3px solid #ffb800; outline-offset: 2px; }
 
     .seccion-destino {
+      position: relative;
       border-top: 1px dashed var(--borde);
-      padding: 12px 20px;
+      padding: 12px 64px 12px 20px;
       font-size: 0.82rem;
       color: var(--texto-suave);
       display: none;
     }
     .seccion-destino h2 { font-size: 0.9rem; color: var(--texto); margin-bottom: 4px; }
     .seccion-destino:target { display: block; background: var(--superficie-2); }
+    .cerrar-seccion {
+      position: absolute;
+      top: 6px;
+      right: 12px;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+    }
 
     .velo { display: none; }
 

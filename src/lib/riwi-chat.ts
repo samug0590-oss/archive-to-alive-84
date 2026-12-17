@@ -273,6 +273,13 @@ export function iniciarChat() {
       }
       escuchar(botonMenu, "click", abrirHistorial);
       escuchar(velo, "click", cerrarHistorial);
+      raiz.querySelectorAll(".cerrar-seccion").forEach(function (cerrar) {
+        escuchar(cerrar, "click", function () {
+          window.location.hash = "";
+          cerrarHistorial();
+          campo.focus({ preventScroll: true });
+        });
+      });
       escuchar(document, "keydown", function (e) {
         if (e.key === "Escape") cerrarHistorial();
       });
