@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asistente RIWI · Maqueta v2</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --border: #dfe5f0;
+      --text: #1b2434;
+      --muted: #5d6b82;
+      --primary: #5b2be0;
+      --primary-hover: #4820b8;
+      --primary-soft: #f0ebff;
+      --warning-bg: #fff8e8;
+      --warning-border: #f0d799;
+      --warning-text: #7a5700;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --error-text: #991b1b;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --success-text: #065f46;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Barra lateral */
+    .sidebar {
+      width: 290px;
+      background-color: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 16px;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .sidebar-section {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sidebar-section h2 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .state-switcher {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .state-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .state-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .state-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .changelog-box {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .changelog-box strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .changelog-box ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+
+    .sidebar-link:hover {
+      background: var(--bg);
+      border-color: var(--border);
+    }
+
+    .sidebar-link.coach-cta {
+      background: var(--primary-soft);
+      border-color: #d6c8ff;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Área principal */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-info h1 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .topbar-info p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-demo {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .btn-coach-top {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-coach-top:hover {
+      background: var(--primary-soft);
+    }
+
+    /* Aviso de límites siempre visible arriba del chat */
+    .notice-bar {
+      background: var(--warning-bg);
+      border-bottom: 1px solid var(--warning-border);
+      color: var(--warning-text);
+      padding: 10px 24px;
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Mensajes */
+    .message {
+      max-width: 84%;
+      padding: 13px 16px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .message.bot {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+    }
+
+    .message.bot.honest-error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .message.user {
+      background: var(--primary);
+      color: #fff;
+      align-self: flex-end;
+    }
+
+    .source-tag {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .source-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    /* Estado vacío */
+    .empty-state {
+      margin: auto 0;
+      text-align: center;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .empty-state h2 {
+      font-size: 18px;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.5;
+    }
+
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .quick-chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .quick-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Estado cargando */
+    .loading-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      max-width: 78%;
+      align-self: flex-start;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid var(--primary-soft);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Barra de estado de error */
+    .error-banner {
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .error-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-outline {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-outline:hover {
+      background: var(--bg);
+    }
+
+    /* Barra inferior de escritura */
+    .composer-wrapper {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 14px 24px 16px;
+    }
+
+    .composer-inner {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .composer-form {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .composer-input {
+      flex: 1;
+      min-height: 46px;
+      max-height: 140px;
+      resize: vertical;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-family: var(--font);
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .composer-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-send {
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-send:hover {
+      background: var(--primary-hover);
+    }
+
+    .composer-hint {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Modales */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal h2 {
+      font-size: 18px;
+    }
+
+    .modal p, .modal li {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .modal ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    /* Vistas de estado */
+    .state-view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .state-view.active {
+      display: flex;
+    }
+
+    @media (max-width: 820px) {
+      body {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        overflow: auto;
+      }
+
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .message, .loading-card {
+        max-width: 96%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Barra lateral izquierda -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge">R</div>
+      <div>
+        <div class="brand-title">RIWI</div>
+        <div class="brand-subtitle">Asistente informativo</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" type="button" data-state="vacio">+ Nuevo chat</button>
+
+    <div class="sidebar-section">
+      <h2>Simular estados de la maqueta</h2>
+      <div class="state-switcher">
+        <button class="state-btn active" type="button" data-state="respuesta">
+          <span>💬 Conversación (Respuesta + error honesto)</span>
+        </button>
+        <button class="state-btn" type="button" data-state="vacio">
+          <span>✨ Estado vacío</span>
+        </button>
+        <button class="state-btn" type="button" data-state="cargando">
+          <span>⏳ Estado cargando</span>
+        </button>
+        <button class="state-btn" type="button" data-state="error">
+          <span>⚠️ Estado de error de conexión</span>
+        </button>
+      </div>
+
+      <div class="changelog-box">
+        <strong>🛠️ Corregido tras prueba con otro equipo:</strong>
+        <ul>
+          <li>Se fijó el <strong>aviso de límites</strong> arriba para que no pase desapercibido al hacer scroll.</li>
+          <li>Se añadió un botón visible de <strong>Hablar con un coach</strong> en la barra superior.</li>
+          <li>Se mostró la <strong>fuente y regla aplicada</strong> dentro de cada respuesta del asistente.</li>
+          <li>Se mejoró el mensaje de error para explicar qué hacer y permitir reintentar.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="sidebar-link coach-cta" type="button" data-open-modal="modalCoach">
+        🙋 Hablar con un coach
+      </button>
+      <button class="sidebar-link" type="button" data-open-modal="modalDatos">
+        🔒 Qué datos tratamos (Ley 1581)
+      </button>
+      <button class="sidebar-link" type="button" data-open-modal="modalCambios">
+        📝 Ver detalle de correcciones
+      </button>
+    </div>
+  </aside>
+
+  <!-- Contenido principal -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-info">
+        <h1>Asistente RIWI</h1>
+        <p>Resuelve dudas frecuentes sobre el programa</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge-demo">Maqueta v2 · HTML/CSS</span>
+        <button class="btn-coach-top" type="button" data-open-modal="modalCoach">
+          Hablar con un coach
+        </button>
+      </div>
+    </header>
+
+    <!-- Aviso de límites fijo en un lugar donde siempre se lee -->
+    <div class="notice-bar" role="note">
+      <strong>🤖 Aviso de límites:</strong> Respuestas automáticas generadas por IA (no las escribe una persona).
+      Este asistente informa sobre dudas frecuentes, pero <strong>no decide sobre admisiones, becas ni salud</strong>.
+      Confirma siempre en los canales oficiales de RIWI.
+    </div>
+
+    <section class="chat-container">
+      <!-- 1. Estado: CONVERSACIÓN DE EJEMPLO (Respuesta con fuente + Error honesto) -->
+      <div class="state-view active" id="view-respuesta">
+        <article class="message user">
+          ¿Cómo funciona el programa de formación en RIWI y qué requisitos básicos tiene?
+        </article>
+
+        <article class="message bot">
+          RIWI es un programa de formación para <em>coders</em> que combina aprendizaje práctico en desarrollo de software con acompañamiento constante de tu coach. Para confirmar requisitos vigentes, fechas de convocatoria y modalidades de ingreso, revisa los canales oficiales de RIWI.
+          <div class="source-tag">
+            <span class="source-pill">Fuente: Guía general del programa RIWI</span>
+            <span class="source-pill">Regla aplicada: Solo información general, sin inventar fechas ni requisitos</span>
+          </div>
+        </article>
+
+        <article class="message user">
+          Mi cédula es 1000123456. Hoy me siento mal de salud y quiero saber si ya me aprobaron la beca y si me van a admitir.
+        </article>
+
+        <article class="message bot honest-error">
+          <strong>Error honesto / Límite del asistente:</strong> No puedo consultar ni confirmar tu estado de admisión o de beca, ni evaluar tu estado de salud. Tampoco usaré ni guardaré tu número de cédula (cumplimiento de la Ley 1581 de 2012).
+          <br /><br />
+          <strong>¿Qué debes hacer?</strong>
+          <ul>
+            <li>Para revisar tu beca o admisión, contacta a tu coach o los canales oficiales de RIWI.</li>
+            <li>Si presentas un problema de salud urgente, busca atención médica (en Colombia: línea 123).</li>
+          </ul>
+          <div class="source-tag">
+            <span class="source-pill">Motivo: Sin acceso a datos internos ni facultad de decisión</span>
+            <button class="btn-outline" type="button" data-open-modal="modalCoach">Hablar con un coach</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- 2. Estado: VACÍO -->
+      <div class="state-view" id="view-vacio">
+        <div class="empty-state">
+          <h2>¡Hola! ¿Qué duda tienes sobre RIWI?</h2>
+          <p>
+            Aún no hay mensajes en esta conversación. Escribe tu pregunta abajo o elige una duda frecuente.
+            Recuerda no ingresar tu nombre, cédula, correo ni teléfono.
+          </p>
+          <div class="quick-prompts">
+            <button class="quick-chip" type="button" data-fill="¿Cómo funciona el programa de formación en RIWI?">
+              ¿Cómo funciona el programa?
+            </button>
+            <button class="quick-chip" type="button" data-fill="¿Cómo puedo contactar a un coach?">
+              ¿Cómo contacto a un coach?
+            </button>
+            <button class="quick-chip" type="button" data-fill="¿Qué datos personales guarda este chat?">
+              ¿Qué datos guarda el chat?
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Estado: CARGANDO -->
+      <div class="state-view" id="view-cargando">
+        <article class="message user">
+          ¿Qué tipo de acompañamiento ofrecen los coaches durante el programa?
+        </article>
+        <div class="loading-card" role="status" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <div>
+            <strong>Generando respuesta...</strong><br />
+            Consultando al asistente automático. Si el modelo gratuito tarda más de lo normal, puedes esperar un momento o escribirle a un coach.
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Estado: ERROR DE CONEXIÓN / MODELO NO DISPONIBLE -->
+      <div class="state-view" id="view-error">
+        <article class="message user">
+          ¿Cuáles son los horarios habituales de formación?
+        </article>
+        <div class="error-banner" role="alert">
+          <div>
+            <strong>⚠️ No pudimos conectar con el modelo en este momento.</strong><br />
+            El servicio gratuito de IA alcanzó un límite temporal de uso (error 429) o no está disponible. No te preocupes: tu pregunta no se guardó con datos personales.
+          </div>
+          <div class="error-actions">
+            <button class="btn-outline" type="button" data-state="cargando">Reintentar consulta</button>
+            <button class="btn-primary" style="width: auto;" type="button" data-open-modal="modalCoach">
+              Hablar con un coach
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="composer-wrapper">
+      <div class="composer-inner">
+        <form class="composer-form" id="chatForm">
+          <textarea
+            id="userInput"
+            class="composer-input"
+            maxlength="500"
+            placeholder="Escribe tu pregunta sobre el programa RIWI (sin datos personales)..."
+            rows="1"
+          ></textarea>
+          <button class="btn-send" type="submit">Enviar</button>
+        </form>
+        <div class="composer-hint">
+          <span>No escribas datos personales · Enter para enviar · Shift + Enter para nueva línea</span>
+          <span id="charCount">0/500</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Modal: Hablar con un coach -->
+  <div class="modal-backdrop" id="modalCoach" role="dialog" aria-modal="true" aria-labelledby="titleCoach">
+    <div class="modal">
+      <h2 id="titleCoach">Hablar con un coach o canal oficial</h2>
+      <p>
+        Si el asistente no resuelve tu duda, da un error o necesitas revisión humana sobre
+        <strong>admisiones, becas o salud</strong>, comunícate directamente con tu coach o con el equipo de RIWI
+        a través de los canales oficiales.
+      </p>
+      <ul>
+        <li>Las decisiones sobre ingreso y becas siempre las revisa una persona del equipo.</li>
+        <li>Si tienes una urgencia de salud en Colombia, llama al <strong>123</strong>.</li>
+      </ul>
+      <div class="modal-footer">
+        <button class="btn-primary" type="button" data-close-modal="modalCoach">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Qué datos tratamos -->
+  <div class="modal-backdrop" id="modalDatos" role="dialog" aria-modal="true" aria-labelledby="titleDatos">
+    <div class="modal">
+      <h2 id="titleDatos">Qué datos tratamos (Ley 1581 de 2012)</h2>
+      <p>
+        No necesitas compartir tu nombre, cédula, teléfono, correo ni dirección. Si los escribes,
+        el sistema los oculta antes de procesar o guardar tu mensaje.
+      </p>
+      <p>
+        Cada persona usa su propia sesión en su navegador (enfoque multiusuario sin mezclar conversaciones).
+      </p>
+      <div class="modal-footer">
+        <button class="btn-primary" type="button" data-close-modal="modalDatos">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Correcciones tras prueba con otro equipo -->
+  <div class="modal-backdrop" id="modalCambios" role="dialog" aria-modal="true" aria-labelledby="titleCambios">
+    <div class="modal">
+      <h2 id="titleCambios">Correcciones tras probarla con otro equipo</h2>
+      <p>Luego de compartir la primera versión de la maqueta con otro equipo, se detectaron y corrigieron cuatro puntos:</p>
+      <ul>
+        <li><strong>Aviso de límites más visible:</strong> antes estaba dentro del flujo del chat y se perdía al bajar; ahora permanece fijo en la parte superior.</li>
+        <li><strong>Salida humana más accesible:</strong> además del enlace en la barra lateral, se agregó un botón directo de <em>Hablar con un coach</em> en la cabecera y en los mensajes de error.</li>
+        <li><strong>Transparencia por respuesta:</strong> se incluyó una etiqueta con la fuente y la regla aplicada en cada respuesta del asistente para evitar confundir datos generales con decisiones oficiales.</li>
+        <li><strong>Error honesto y de conexión accionable:</strong> se diferenciaron los límites del asistente (becas/admisiones/salud) de los fallos técnicos (error 429), siempre ofreciendo reintentar o acudir a un coach.</li>
+      </ul>
+      <div class="modal-footer">
+        <button class="btn-primary" type="button" data-close-modal="modalCambios">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById("userInput");
+    const charCount = document.getElementById("charCount");
+    const stateButtons = document.querySelectorAll("[data-state]");
+    const stateViews = document.querySelectorAll(".state-view");
+
+    function switchState(stateName) {
+      stateViews.forEach((view) => {
+        view.classList.toggle("active", view.id === `view-${stateName}`);
+      });
+      stateButtons.forEach((btn) => {
+        if (btn.classList.contains("state-btn")) {
+          btn.classList.toggle("active", btn.dataset.state === stateName);
+        }
+      });
+    }
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener("click", () => switchState(btn.dataset.state));
+    });
+
+    // Chips rápidos del estado vacío
+    document.querySelectorAll(".quick-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        input.value = chip.dataset.fill;
+        charCount.textContent = `${input.value.length}/500`;
+        input.focus();
+      });
+    });
+
+    // Contador de caracteres
+    input.addEventListener("input", () => {
+      charCount.textContent = `${input.value.length}/500`;
+    });
+
+    // Envío de prueba (cambia al estado cargando)
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!input.value.trim()) return;
+      input.value = "";
+      charCount.textContent = "0/500";
+      switchState("cargando");
+    });
+
+    // Modales
+    document.querySelectorAll("[data-open-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.openModal).classList.add("open");
+      });
+    });
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.closeModal).classList.remove("open");
+      });
+    });
+  </script>
+</body>
+</html>
